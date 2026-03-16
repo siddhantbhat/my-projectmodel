@@ -526,7 +526,7 @@
         }
     </style>
 </head>
-<script>
+<script> 
 const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
 
 recognition.continuous = true;
@@ -538,6 +538,7 @@ const command = event.results[event.results.length-1][0].transcript.toLowerCase(
 
 console.log("Voice Command:",command);
 
+// CAMERA
 if(command.includes("start camera")){
 startCamera();
 speak("Camera started");
@@ -548,15 +549,99 @@ stopCamera();
 speak("Camera stopped");
 }
 
-else if(command.includes("what do you see")){
-speak("Analyzing surroundings");
+else if(command.includes("restart camera")){
+stopCamera();
+setTimeout(startCamera,1000);
+speak("Restarting camera");
 }
 
-else if(command.includes("trigger sos") || command.includes("emergency")){
-triggerSOS();
-speak("Emergency SOS activated");
+else if(command.includes("camera status")){
+if(isCameraActive){
+speak("Camera is currently running");
+}else{
+speak("Camera is currently turned off");
+}
 }
 
+// OBJECT DETECTION
+else if(command.includes("what do you see") || command.includes("describe surroundings")){
+if(lastDescription){
+speak(lastDescription);
+}else{
+speak("No objects detected yet");
+}
+}
+
+else if(command.includes("scan area")){
+startDetection();
+speak("Scanning the environment");
+}
+
+// SENSOR COMMANDS
+else if(command.includes("distance")){
+let dist = document.getElementById("distanceValue").innerText;
+speak("Obstacle distance is " + dist + " centimeters");
+}
+
+else if(command.includes("steps")){
+let steps = document.getElementById("stepsValue").innerText;
+speak("Obstacle is about " + steps + " steps away");
+}
+
+else if(command.includes("is the path clear")){
+let dist = document.getElementById("distanceValue").innerText;
+
+if(dist < 30){
+speak("Warning obstacle very close");
+}else{
+speak("The path ahead is clear");
+}
+}
+
+// NAVIGATION
+else if(command.includes("where am i")){
+if(currentPosition){
+speak("Your current location coordinates are " + currentPosition[0].toFixed(4) + " and " + currentPosition[1].toFixed(4));
+}else{
+speak("Location not available");
+}
+}
+
+else if(command.includes("find route")){
+findRoute();
+speak("Searching for route");
+}
+
+else if(command.includes("share location")){
+shareLocation();
+speak("Sharing your current location");
+}
+else if(command.includes("stop sharing location")){
+stopSharingLocation();
+speak("Stopped sharing your location");
+}
+else if(command.includes("navigate to") || command.includes("go to")){
+let destination = command.replace("navigate to","").replace("go to","").trim();
+
+document.getElementById("endLocation").value = destination;
+
+speak("Destination set to " + destination);
+
+findRoute();
+}   
+
+// DETECTION MODES
+else if(command.includes("rapid mode")){
+toggleDetectionMode();
+speak("Switching to rapid detection mode");
+}
+
+else if(command.includes("normal mode")){
+toggleDetectionMode();
+speak("Switching to normal detection mode");
+}
+
+// VOICE SYSTEM
 else if(command.includes("pause voice")){
 isVoicePaused = true;
 speak("Voice paused");
@@ -567,9 +652,39 @@ isVoicePaused = false;
 speak("Voice resumed");
 }
 
-else if(command.includes("rapid mode")){
-toggleDetectionMode();
-speak("Switching detection mode");
+else if(command.includes("stop speaking")){
+speechSynthesis.cancel();
+}
+
+// DOCUMENT READER
+else if(command.includes("read document")){
+speak("Please upload a document image to read");
+}
+
+else if(command.includes("describe image")){
+speak("Upload an image and press describe image button");
+}
+
+
+// SOS EMERGENCY
+else if(command.includes("trigger sos") || command.includes("emergency")){
+triggerSOS();
+speak("Emergency SOS activated");
+}
+
+else if(command.includes("cancel sos")){
+cancelSOS();
+speak("Emergency cancelled");
+}
+
+else if(command.includes("test sos")){
+testSOS();
+speak("Testing emergency system");
+}
+
+// HELP COMMAND
+else if(command.includes("help")){
+speak("You can say start camera, stop camera, describe surroundings, distance, rapid mode, where am I, or emergency SOS");
 }
 
 };
@@ -583,6 +698,30 @@ recognition.start();
 setTimeout(()=>{
 speak("Vision Assist voice control activated");
 },2000);
+function voiceTypeLocation(){
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const locationRecognition = new SpeechRecognition();
+
+locationRecognition.lang = "en-US";
+locationRecognition.interimResults = false;
+
+speak("Please say your destination");
+
+locationRecognition.start();
+
+locationRecognition.onresult = function(event){
+
+let spokenLocation = event.results[0][0].transcript;
+
+document.getElementById("endLocation").value = spokenLocation;
+
+speak("Destination set to " + spokenLocation);
+
+};
+
+}
+
 </script>
 <body>
     <button class="accessibility-toggle" id="accessibilityToggle" onclick="toggleAccessibilityMode()">
