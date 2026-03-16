@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionAssist AI - Complete Solution with Blind Mode & SOS</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style> 
+    
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0f1e 0%, #1a1f2f 100%);
+            color: white;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        .gradient-text {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #4361ee, #06d6a0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #8892b0;
+            font-size: 1.1em;
+        }
+
+        .control-panel {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .glass-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+            font-size: 1em;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .glass-btn.primary { background: linear-gradient(45deg, #4361ee, #3a56d4); }
+        .glass-btn.secondary { background: rgba(255, 255, 255, 0.2); }
+        .glass-btn.warning { background: linear-gradient(45deg, #f72585, #b5179e); }
+        .glass-btn.danger { background: linear-gradient(45deg, #dc3545, #bb2d3b); }
+        .glass-btn.mode { background: linear-gradient(45deg, #8338ec, #3a0ca3); }
+
+        .accessibility-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            padding: 15px 25px;
+            border-radius: 50px;
+            background: linear-gradient(45deg, #00ff88, #4361ee);
+            color: black;
+            font-weight: bold;
+            border: 2px solid white;
+            cursor: pointer;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-header h2 {
+            font-size: 1.3em;
+            color: #fff;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .map-wrapper {
+            position: relative;
+            height: 300px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .map-overlay {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 10px;
+            z-index: 2;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1em;
+        }
+
+        .route-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #4361ee, #3a56d4);
+            color: white;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        .camera-container {
+            width: 100%;
+            height: 250px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        #cameraFeed, #cameraCanvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .camera-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #8892b0;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .object-list {
+            list-style: none;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .object-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            border-left: 3px solid #06d6a0;
+        }
+
+        .description-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 3px solid #4361ee;
+        }
+
+        .sonar-card {
+            background: linear-gradient(135deg, rgba(32, 201, 151, 0.1), rgba(67, 97, 238, 0.1));
+            border: 2px solid rgba(6, 214, 160, 0.3);
+        }
+
+        .sonar-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            margin-bottom: 15px;
+        }
+
+        .sonar-value {
+            font-size: 3.5em;
+            font-weight: bold;
+            color: #06d6a0;
+        }
+
+        .sonar-unit {
+            font-size: 1.2em;
+            color: #8892b0;
+        }
+
+        .sonar-bar-container {
+            flex: 1;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-left: 20px;
+        }
+
+        .sonar-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #06d6a0, #4361ee);
+            border-radius: 15px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .sonar-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            background: rgba(6, 214, 160, 0.2);
+            color: #06d6a0;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .upload-area i {
+            font-size: 3em;
+            color: #4361ee;
+        }
+
+        .extracted-text {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .prompt-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .prompt-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+        }
+
+        .voice-assistant {
+            padding: 20px 0;
+        }
+
+        .voice-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .listening-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f72585;
+            transition: 0.3s;
+        }
+
+        .listening-indicator.active {
+            background: #06d6a0;
+            box-shadow: 0 0 20px #06d6a0;
+        }
+
+        .voice-transcript {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .sos-card {
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.2), rgba(187, 45, 59, 0.2));
+            border: 2px solid #dc3545;
+        }
+
+        .sos-button {
+            width: 100%;
+            padding: 30px;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(45deg, #dc3545, #bb2d3b);
+            color: white;
+            font-size: 2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+
+        .sos-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .sos-info-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .accessibility-status {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: center;
+            border: 1px solid #00ff88;
+        }
+
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #4361ee;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 10px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .mode-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(6, 214, 160, 0.2);
+            border: 1px solid #06d6a0;
+            border-radius: 30px;
+            color: #06d6a0;
+        }
+
+        .mode-indicator.blind-mode {
+            background: rgba(247, 37, 133, 0.2);
+            border-color: #f72585;
+            color: #f72585;
+        }
+
+        .mode-indicator.rapid-mode {
+            background: rgba(131, 56, 236, 0.2);
+            border-color: #8338ec;
+            color: #8338ec;
+        }
+
+        .tap-hint {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #06d6a0;
+            padding: 20px 40px;
+            border-radius: 50px;
+            font-size: 1.5em;
+            border: 2px solid #06d6a0;
+            z-index: 2000;
+            animation: fadeInOut 2s ease;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 2px solid #4361ee;
+        }
+        
+        #describeImageBtn {
+            background: linear-gradient(45deg, #06d6a0, #4361ee);
+            margin-top: 15px;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .sensor-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .sensor-box h3 {
+            color: #8892b0;
+            margin-bottom: 10px;
+        }
+
+        .sensor-box .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #06d6a0;
+        }
+
+        .alert-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        /* Rapid Mode Announcement */
+        .rapid-announcement {
+            background: rgba(131, 56, 236, 0.2);
+            border: 2px solid #8338ec;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+            font-size: 1.2em;
+            animation: pulseRapid 2s infinite;
+        }
+
+        @keyframes pulseRapid {
+            0% { box-shadow: 0 0 5px #8338ec; }
+            50% { box-shadow: 0 0 20px #8338ec; }
+            100% { box-shadow: 0 0 5px #8338ec; }
+        }
+
+        .rapid-announcement i {
+            color: #8338ec;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<script>
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+recognition.continuous = true;
+recognition.lang = "en-US";
+
+recognition.onresult = function(event){
+
+const command = event.results[event.results.length-1][0].transcript.toLowerCase();
+
+console.log("Voice Command:",command);
+
+if(command.includes("start camera")){
+startCamera();
+speak("Camera started");
+}
+
+else if(command.includes("stop camera")){
+stopCamera();
+speak("Camera stopped");
+}
+
+else if(command.includes("what do you see")){
+speak("Analyzing surroundings");
+}
+
+else if(command.includes("trigger sos") || command.includes("emergency")){
+triggerSOS();
+speak("Emergency SOS activated");
+}
+
+else if(command.includes("pause voice")){
+isVoicePaused = true;
+speak("Voice paused");
+}
+
+else if(command.includes("resume voice")){
+isVoicePaused = false;
+speak("Voice resumed");
+}
+
+else if(command.includes("rapid mode")){
+toggleDetectionMode();
+speak("Switching detection mode");
+}
+
+};
+
+recognition.onerror = function(e){
+console.log("Speech recognition error",e);
+};
+
+recognition.start();
+
+setTimeout(()=>{
+speak("Vision Assist voice control activated");
+},2000);
+</script>
+<body>
+    <button class="accessibility-toggle" id="accessibilityToggle" onclick="toggleAccessibilityMode()">
+        <i class="fas fa-universal-access"></i> <span id="toggleText">Blind Mode OFF</span>
+    </button>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="gradient-text"><i class="fas fa-eye"></i> VisionAssist AI</h1>
+            <p class="subtitle">Complete Solution for Visually Impaired with Ultrasonic Sensor</p>
+        </div>
+
+        <div class="accessibility-status" id="accessibilityStatus">
+            <i class="fas fa-info-circle"></i> Normal Mode: Click once to activate
+        </div>
+
+        <div class="control-panel">
+            <button class="glass-btn primary" id="startCameraBtn">
+                <i class="fas fa-camera"></i> Start Camera
+            </button>
+            <button class="glass-btn secondary" id="pauseVoiceBtn">
+                <i class="fas fa-pause"></i> Pause
+            </button>
+            <button class="glass-btn warning" id="resumeVoiceBtn">
+                <i class="fas fa-play"></i> Resume
+            </button>
+            <button class="glass-btn danger" id="stopCameraBtn">
+                <i class="fas fa-stop"></i> Stop
+            </button>
+            <button class="glass-btn mode" id="toggleModeBtn">
+                <i class="fas fa-sync-alt"></i> <span id="modeText">Normal Mode</span>
+            </button>
+        </div>
+
+        <div class="main-grid">
+            <!-- Navigation Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-map-marked-alt"></i> Navigation</h2>
+                    <span class="status-badge" id="gpsStatus">📍 Acquiring GPS...</span>
+                </div>
+                <div class="map-wrapper">
+                    <div id="map"></div>
+                    <div class="map-overlay" id="mapOverlay">
+                        <span id="locationDisplay">Waiting for GPS...</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="startLocation">📍 Start Location</label>
+                    <input type="text" class="input-field" id="startLocation" value="My Location" readonly>
+                </div>
+                <div class="input-group">
+                    <label for="endLocation">🎯 Destination</label>
+                    <input type="text" class="input-field" id="endLocation" placeholder="Enter destination">
+                </div>
+                <button class="route-btn" id="findRouteBtn">
+                    <i class="fas fa-route"></i> Find Walking Route
+                </button>
+                <div id="routeInstructions" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+
+            <!-- Object Detection Card -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-robot"></i> Object Detection</h2>
+                    <span class="status-badge" id="cameraStatus">📷 Camera Off</span>
+                </div>
+                <div class="camera-container">
+                    <video id="cameraFeed" autoplay playsinline style="display: none;"></video>
+                    <canvas id="cameraCanvas" style="display: none;"></canvas>
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+                        <i class="fas fa-camera" style="font-size: 3em; margin-bottom: 10px;"></i>
+                        <p>Camera not started</p>
+                    </div>
+                </div>
+                <ul class="object-list" id="objectList">
+                    <li class="object-item">Waiting for detection...</li>
+                </ul>
+                <div class="description-box" id="descriptionBox">
+                    <p class="description-text" id="descriptionText">No objects detected</p>
+                </div>
+                
+                <!-- Mode Toggle Section -->
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="glass-btn mode" id="objectModeToggleBtn" style="flex: 1;">
+                        <i class="fas fa-robot"></i> <span id="objectModeText">Normal Mode</span>
+                    </button>
+                    <span class="status-badge" id="modeStatus" style="background: rgba(6, 214, 160, 0.2); color: #06d6a0; padding: 12px 20px;">
+                        👁️ Standard Detection
+                    </span>
+                </div>
+
+                <!-- Rapid Mode Announcement Display -->
+                <div id="rapidAnnouncement" class="rapid-announcement" style="display: none;">
+                    <i class="fas fa-bolt"></i> <span id="rapidAnnouncementText">Rapid mode active</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ultrasonic Sensor Card - Shows only first sensor -->
+        <div class="glass-card sonar-card" style="margin-bottom: 25px;">
+            <div class="card-header">
+                <h2><i class="fas fa-sonar"></i> Ultrasonic Obstacle Detection</h2>
+                <span class="sonar-status" id="sonarStatus">🔄 Initializing...</span>
+            </div>
+            
+            <!-- Single Sensor Display - Only front sensor shown to user -->
+            <div class="sensor-grid">
+                <div class="sensor-box">
+                    <h3><i class="fas fa-arrow-up"></i> Distance</h3>
+                    <div class="value" id="distanceValue">0</div>
+                    <div>cm</div>
+                    <div id="alertDisplay" class="alert-badge" style="display: none;">⚠️ OBSTACLE</div>
+                </div>
+                <div class="sensor-box">
+                    <h3><i class="fas fa-shoe-prints"></i> Steps Needed</h3>
+                    <div class="value" id="stepsValue">0</div>
+                    <div>steps</div>
+                </div>
+            </div>
+            
+            <div class="sonar-display">
+                <div style="display: flex; align-items: baseline;">
+                    <span class="sonar-value" id="sonarDistance">0</span>
+                    <span class="sonar-unit">cm</span>
+                </div>
+                <div class="sonar-bar-container">
+                    <div class="sonar-bar" id="sonarBar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <div style="flex: 1; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px; text-align: center;">
+                    <i class="fas fa-triangle-exclamation" style="color: #f72585;"></i>
+                    <span id="sonarAlert" style="display: block; margin-top: 5px;">No obstacles detected</span>
+                </div>
+                <div style="flex: 1; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 10px; text-align: center;">
+                    <i class="fas fa-bolt" style="color: #06d6a0;"></i>
+                    <span id="sonarRange" style="display: block; margin-top: 5px;">Range: 2-400 cm</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Document Reader Card -->
+        <div class="glass-card" style="margin-bottom: 25px;">
+            <div class="card-header">
+                <h2><i class="fas fa-file-alt"></i> Document Reader & Image Describer</h2>
+                <span class="status-badge" id="ocrStatus">
+                    <i class="fas fa-robot"></i> AI Ready
+                </span>
+            </div>
+            
+            <div class="upload-area" id="uploadArea" tabindex="0" role="button">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <h3>Click to Upload Image</h3>
+                <p>Upload any image (with or without text)</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            </div>
+
+            <div style="display: flex; gap: 10px; margin: 20px 0;">
+                <button class="glass-btn primary" id="extractTextTab" style="flex: 1;">
+                    <i class="fas fa-file-lines"></i> Extract Text
+                </button>
+                <button class="glass-btn secondary" id="describeImageTab" style="flex: 1;">
+                    <i class="fas fa-image"></i> Describe Image
+                </button>
+            </div>
+
+            <div id="textExtractionSection" style="display: block;">
+                <div id="extractedTextSection" style="display: none;">
+                    <h3><i class="fas fa-file-lines"></i> Extracted Text:</h3>
+                    <div class="extracted-text" id="extractedText"></div>
+                    
+                    <div class="prompt-buttons">
+                        <button class="prompt-btn" id="explainSimpleBtn">
+                            <i class="fas fa-align-left"></i> Explain Simply
+                        </button>
+                        <button class="prompt-btn" id="explainSummaryBtn">
+                            <i class="fas fa-list"></i> Summary
+                        </button>
+                    </div>
+
+                    <div id="explanationSection" style="display: none;">
+                        <h3><i class="fas fa-lightbulb"></i> Explanation:</h3>
+                        <div class="description-box" id="explanationText"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="imageDescriptionSection" style="display: none;">
+                <div id="imageDescriptionContent" style="display: none;">
+                    <h3><i class="fas fa-image"></i> Image Description:</h3>
+                    <div class="description-box" id="imageDescriptionText">
+                        <p class="description-text">Upload an image first, then click "Describe This Image".</p>
+                    </div>
+                    <button class="route-btn" id="describeImageBtn" style="margin-top: 15px;">
+                        <i class="fas fa-magic"></i> Describe This Image
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voice Assistant Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2><i class="fas fa-microphone"></i> Voice Assistant</h2>
+            </div>
+            
+            <div class="voice-assistant">
+                <div class="voice-status">
+                    <div class="listening-indicator" id="listeningIndicator"></div>
+                    <span id="voiceStatusText">Click "Ask Question" to speak</span>
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <button class="glass-btn primary" id="askQuestionBtn" style="width: 100%; padding: 15px;">
+                        <i class="fas fa-microphone"></i> Ask Question
+                    </button>
+                </div>
+
+                <div class="voice-transcript" id="voiceTranscript">
+                    <p><i class="fas fa-quote-left"></i> Your question will appear here</p>
+                </div>
+                <div id="voiceResponse" style="display: none; margin-top: 15px;">
+                    <h4><i class="fas fa-robot"></i> Assistant:</h4>
+                    <div class="description-box" id="voiceResponseText"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SOS Emergency Card -->
+        <div class="glass-card sos-card" style="margin-top: 25px;">
+            <div class="card-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> Emergency SOS</h2>
+                <span class="status-badge" id="sosStatusBadge">🟢 Ready</span>
+            </div>
+
+            <button class="sos-button" id="sosMainBtn">
+                <i class="fas fa-exclamation-circle"></i> SOS EMERGENCY
+            </button>
+
+            <div class="sos-status" id="sosStatus">
+                <i class="fas fa-info-circle"></i> Press SOS button in case of emergency
+            </div>
+
+            <div class="sos-info">
+                <div class="sos-info-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <div id="sosLocation">Location: Waiting for GPS...</div>
+                </div>
+                <div class="sos-info-item">
+                    <i class="fas fa-clock"></i>
+                    <div id="sosTime">Time: <span id="currentTime">--:--:--</span></div>
+                </div>
+            </div>
+
+            <div class="sos-info" id="contactsList" style="margin-top: 10px;">
+                <div class="sos-info-item" style="grid-column: span 2;">
+                    <i class="fas fa-phone-alt"></i>
+                    <div id="emergencyContacts">Emergency Contacts: Loading...</div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="glass-btn sos small" style="flex: 1;" id="testSOSBtn">
+                    <i class="fas fa-flask"></i> Test SOS
+                </button>
+                <button class="glass-btn secondary" style="flex: 1;" id="shareLocationBtn">
+                    <i class="fas fa-share-alt"></i> Share Location
+                </button>
+                <button class="glass-btn danger" style="flex: 1;" id="cancelSOSBtn" disabled>
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+
+        <div class="mode-indicator" id="modeIndicator">
+            <i class="fas fa-check-circle"></i> System Active
+        </div>
+    </div>
+
+    <div id="tapHint" class="tap-hint" style="display: none;"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <script>
+        // Global Variables
+        let map, routingControl, currentMarker;
+        let currentPosition = null;
+        let cameraStream = null;
+        let detectionInterval = null;
+        let sensorInterval = null;
+        let isCameraActive = false;
+        let isVoicePaused = false;
+        let lastDescription = "";
+        
+        let blindMode = false;
+        let tapTimer = null;
+        let lastTappedElement = null;
+        let tapCount = 0;
+        let lastTapTime = 0;
+        let doubleTapAction = false;
+        let isSpeaking = false;
+        
+        let detectionMode = 'normal';
+        let lastAnnouncedDistance = -1;
+        let announcementTimeout = null;
+        
+        let sosActive = false;
+        let sosTimer = null;
+        let emergencyContacts = [];
+        
+        const synth = window.speechSynthesis;
+
+        // Load Emergency Contacts
+        async function loadEmergencyContacts() {
+            try {
+                const response = await fetch('/api/sos/contacts');
+                const data = await response.json();
+                emergencyContacts = data.contacts || [];
+                
+                const contactsDiv = document.getElementById('emergencyContacts');
+                if (emergencyContacts.length > 0) {
+                    const contactsList = emergencyContacts.map(c => 
+                        `${c.name}: ${c.number || 'Not set'}`
+                    ).join(' • ');
+                    contactsDiv.innerHTML = `📞 ${contactsList}`;
+                } else {
+                    contactsDiv.innerHTML = '📞 No emergency contacts set';
+                }
+            } catch (error) {
+                console.error('Error loading contacts:', error);
+            }
+        }
+
+        // Toggle Detection Mode
+        async function toggleDetectionMode() {
+            try {
+                const newMode = detectionMode === 'normal' ? 'rapid' : 'normal';
+                
+                const response = await fetch('/api/detection-mode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: newMode })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    detectionMode = data.mode;
+                    
+                    const modeText = document.getElementById('modeText');
+                    const objectModeText = document.getElementById('objectModeText');
+                    const modeStatus = document.getElementById('modeStatus');
+                    const modeIndicator = document.getElementById('modeIndicator');
+                    const rapidAnnouncement = document.getElementById('rapidAnnouncement');
+                    
+                    if (detectionMode === 'normal') {
+                        modeText.innerHTML = 'Normal Mode';
+                        objectModeText.innerHTML = 'Normal Mode';
+                        modeStatus.innerHTML = '👁️ Standard Detection';
+                        modeIndicator.classList.remove('rapid-mode');
+                        if (rapidAnnouncement) rapidAnnouncement.style.display = 'none';
+                        speak('Switched to Normal Mode. Alert only on close obstacles.');
+                        
+                        // Restart detection with new interval
+                        if (isCameraActive) {
+                            if (detectionInterval) clearInterval(detectionInterval);
+                            startDetection();
+                        }
+                    } else {
+                        modeText.innerHTML = 'Rapid Mode';
+                        objectModeText.innerHTML = 'Rapid Mode';
+                        modeStatus.innerHTML = '⚡ Rapid Detection';
+                        modeIndicator.classList.add('rapid-mode');
+                        if (rapidAnnouncement) rapidAnnouncement.style.display = 'block';
+                        speak('Switched to Rapid Mode. Announcing all obstacles with distance and steps.');
+                        
+                        // Restart detection with new interval
+                        if (isCameraActive) {
+                            if (detectionInterval) clearInterval(detectionInterval);
+                            startDetection();
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Mode toggle error:', error);
+            }
+        }
+
+        // Get current mode
+        async function getDetectionMode() {
+            try {
+                const response = await fetch('/api/detection-mode');
+                const data = await response.json();
+                
+                if (data.mode) {
+                    detectionMode = data.mode;
+                    
+                    const modeText = document.getElementById('modeText');
+                    const objectModeText = document.getElementById('objectModeText');
+                    const modeStatus = document.getElementById('modeStatus');
+                    const modeIndicator = document.getElementById('modeIndicator');
+                    const rapidAnnouncement = document.getElementById('rapidAnnouncement');
+                    
+                    if (detectionMode === 'normal') {
+                        modeText.innerHTML = 'Normal Mode';
+                        objectModeText.innerHTML = 'Normal Mode';
+                        modeStatus.innerHTML = '👁️ Standard Detection';
+                        modeIndicator.classList.remove('rapid-mode');
+                        if (rapidAnnouncement) rapidAnnouncement.style.display = 'none';
+                    } else {
+                        modeText.innerHTML = 'Rapid Mode';
+                        objectModeText.innerHTML = 'Rapid Mode';
+                        modeStatus.innerHTML = '⚡ Rapid Detection';
+                        modeIndicator.classList.add('rapid-mode');
+                        if (rapidAnnouncement) rapidAnnouncement.style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                console.error('Get mode error:', error);
+            }
+        }
+
+        // Sensor Update Function - Shows only front distance with proper Rapid Mode announcements
+        async function updateSensorData() {
+            try {
+                const response = await fetch('/api/sonar-data');
+                const data = await response.json();
+                
+                if (data.connected) {
+                    document.getElementById('sonarStatus').innerHTML = '✅ Connected to COM10';
+                    
+                    let dist = parseFloat(data.distance) || 0;
+                    let steps = data.steps || "0";
+                    
+                    // Update distance displays
+                    document.getElementById('distanceValue').innerHTML = dist.toFixed(1);
+                    document.getElementById('sonarDistance').innerHTML = dist.toFixed(1);
+                    document.getElementById('stepsValue').innerHTML = steps;
+                    
+                    // Update alert display based on distance
+                    const alertDisplay = document.getElementById('alertDisplay');
+                    if (dist < 30 && dist > 0) {
+                        alertDisplay.style.display = 'inline-block';
+                        alertDisplay.innerHTML = '⚠️ OBSTACLE VERY CLOSE!';
+                    } else {
+                        alertDisplay.style.display = 'none';
+                    }
+                    
+                    // Update sonar bar
+                    const percentage = Math.min((dist / 400) * 100, 100);
+                    document.getElementById('sonarBar').style.width = percentage + '%';
+                    
+                    // Update alerts based on distance
+                    const sonarBar = document.getElementById('sonarBar');
+                    const sonarAlert = document.getElementById('sonarAlert');
+                    
+                    if (dist < 30 && dist > 0) {
+                        sonarBar.style.background = 'linear-gradient(90deg, #f72585, #b5179e)';
+                        sonarAlert.innerHTML = '⚠️ DANGER: Obstacle very close!';
+                        sonarAlert.style.color = '#f72585';
+                    } else if (dist < 100 && dist > 0) {
+                        sonarBar.style.background = 'linear-gradient(90deg, #f8961e, #f3722c)';
+                        sonarAlert.innerHTML = '⚠️ Caution: Obstacle approaching';
+                        sonarAlert.style.color = '#f8961e';
+                    } else if (dist > 0) {
+                        sonarBar.style.background = 'linear-gradient(90deg, #06d6a0, #4361ee)';
+                        sonarAlert.innerHTML = '✅ Path clear';
+                        sonarAlert.style.color = '#06d6a0';
+                    }
+                    
+                    // ========== RAPID MODE ANNOUNCEMENTS ==========
+                    // Only announce in rapid mode and when distance is valid
+                    if (detectionMode === 'rapid' && dist > 0 && !isVoicePaused) {
+                        
+                        // Check if speech synthesis is not currently speaking
+                        if (!synth.speaking && !isSpeaking) {
+                            
+                            // Only announce if distance has changed significantly (avoid too many repeats)
+                            if (Math.abs(dist - lastAnnouncedDistance) > 5) {
+                                
+                                // Create the full announcement sentence
+                                const stepsInt = parseInt(steps) || 1;
+                                let announcement = '';
+                                
+                                if (dist < 30) {
+                                    announcement = `⚠️ DANGER! Object at ${dist.toFixed(0)} centimeters, approximately ${stepsInt} steps away. Please stop!`;
+                                } else if (dist < 100) {
+                                    announcement = `⚠️ Caution! Object at ${dist.toFixed(0)} centimeters, about ${stepsInt} steps away.`;
+                                } else if (dist < 200) {
+                                    announcement = `Object at ${dist.toFixed(0)} centimeters, ${stepsInt} steps away.`;
+                                } else {
+                                    announcement = `Object far away at ${dist.toFixed(0)} centimeters, ${stepsInt} steps ahead.`;
+                                }
+                                
+                                // Set speaking flag
+                                isSpeaking = true;
+                                
+                                // Speak the complete sentence
+                                const utterance = new SpeechSynthesisUtterance(announcement);
+                                utterance.rate = 0.9;
+                                utterance.pitch = 1;
+                                utterance.volume = 1;
+                                
+                                utterance.onend = function() {
+                                    isSpeaking = false;
+                                };
+                                
+                                utterance.onerror = function() {
+                                    isSpeaking = false;
+                                };
+                                
+                                synth.speak(utterance);
+                                
+                                // Update last announced distance
+                                lastAnnouncedDistance = dist;
+                                
+                                // Update the rapid mode display
+                                const rapidDisplay = document.getElementById('rapidAnnouncement');
+                                const rapidText = document.getElementById('rapidAnnouncementText');
+                                if (rapidDisplay && rapidText) {
+                                    rapidText.innerHTML = announcement;
+                                    rapidDisplay.style.display = 'block';
+                                }
+                                
+                                console.log('Rapid Mode Announcement:', announcement);
+                            }
+                        } else {
+                            // If currently speaking, just update the display without interrupting
+                            const rapidDisplay = document.getElementById('rapidAnnouncement');
+                            const rapidText = document.getElementById('rapidAnnouncementText');
+                            if (rapidDisplay && rapidText) {
+                                const stepsInt = parseInt(steps) || 1;
+                                rapidText.innerHTML = `Current: ${dist.toFixed(0)} cm, ${stepsInt} steps away`;
+                            }
+                        }
+                    }
+                    
+                    // ========== NORMAL MODE ANNOUNCEMENTS ==========
+                    else if (detectionMode === 'normal' && dist < 30 && dist > 0 && !synth.speaking && !isSpeaking && !isVoicePaused) {
+                        // Only announce very close obstacles in normal mode
+                        if (Math.abs(dist - lastAnnouncedDistance) > 5) {
+                            const stepsInt = parseInt(steps) || 1;
+                            const announcement = `⚠️ Warning! Obstacle at ${dist.toFixed(0)} centimeters, ${stepsInt} steps ahead.`;
+                            
+                            isSpeaking = true;
+                            const utterance = new SpeechSynthesisUtterance(announcement);
+                            utterance.rate = 0.9;
+                            utterance.onend = function() { isSpeaking = false; };
+                            utterance.onerror = function() { isSpeaking = false; };
+                            synth.speak(utterance);
+                            
+                            lastAnnouncedDistance = dist;
+                        }
+                    }
+                    
+                } else {
+                    document.getElementById('sonarStatus').innerHTML = '❌ Not Connected to COM10';
+                    document.getElementById('sonarDistance').textContent = '--';
+                    document.getElementById('distanceValue').innerHTML = '--';
+                    document.getElementById('stepsValue').innerHTML = '--';
+                    document.getElementById('sonarBar').style.width = '0%';
+                    document.getElementById('sonarAlert').innerHTML = 'Check Arduino connection';
+                    document.getElementById('alertDisplay').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Sensor error:', error);
+            }
+        }
+
+        // SOS Functions (unchanged)
+        async function triggerSOS() {
+            if (sosActive) {
+                speak("SOS is already active");
+                return;
+            }
+            
+            if (!currentPosition) {
+                speak("Cannot get GPS location. Please enable location services.");
+                return;
+            }
+            
+            const location = `${currentPosition[0].toFixed(6)}, ${currentPosition[1].toFixed(6)}`;
+            
+            try {
+                const response = await fetch('/api/sos/trigger', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        location: location,
+                        lat: currentPosition[0],
+                        lon: currentPosition[1]
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    sosActive = true;
+                    
+                    document.getElementById('sosStatus').innerHTML = `
+                        <i class="fas fa-exclamation-triangle"></i> 🚨 SOS ACTIVATED - Emergency contacts notified<br>
+                        <small>📍 Location: ${location}</small><br>
+                        <small>🗺️ <a href="${data.location.maps_link}" target="_blank" style="color: #dc3545;">Open in Maps</a></small>
+                    `;
+                    document.getElementById('sosStatusBadge').innerHTML = '🔴 SOS ACTIVE';
+                    document.getElementById('sosLocation').innerHTML = `📍 Location: ${location}`;
+                    document.getElementById('cancelSOSBtn').disabled = false;
+                    
+                    speak(`Emergency! SOS activated. Sending your location to emergency contacts.`);
+                }
+                
+            } catch (error) {
+                console.error('SOS error:', error);
+                speak('Error triggering SOS. Please try again.');
+            }
+        }
+
+        async function cancelSOS() {
+            try {
+                const response = await fetch('/api/sos/cancel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    sosActive = false;
+                    
+                    document.getElementById('sosStatus').innerHTML = '<i class="fas fa-info-circle"></i> Press SOS button in case of emergency';
+                    document.getElementById('sosStatusBadge').innerHTML = '🟢 Ready';
+                    document.getElementById('sosLocation').innerHTML = '📍 Location: Waiting for GPS...';
+                    document.getElementById('cancelSOSBtn').disabled = true;
+                    
+                    speak("SOS cancelled. System back to normal.");
+                }
+                
+            } catch (error) {
+                console.error('Cancel SOS error:', error);
+            }
+        }
+
+        function testSOS() {
+            speak("Testing SOS system");
+            
+            if (currentPosition) {
+                const testLocation = `${currentPosition[0].toFixed(6)}, ${currentPosition[1].toFixed(6)}`;
+                document.getElementById('sosStatus').innerHTML = `
+                    <i class="fas fa-check-circle" style="color: #00ff88;"></i> ✅ SOS Test Successful<br>
+                    <small>Your location would be: ${testLocation}</small>
+                `;
+                
+                setTimeout(() => {
+                    if (!sosActive) {
+                        document.getElementById('sosStatus').innerHTML = '<i class="fas fa-info-circle"></i> Press SOS button in case of emergency';
+                    }
+                }, 3000);
+            } else {
+                document.getElementById('sosStatus').innerHTML = '⚠️ GPS not available for test';
+            }
+        }
+
+        function shareLocation() {
+            if (currentPosition) {
+                const mapsLink = `https://www.google.com/maps?q=${currentPosition[0]},${currentPosition[1]}`;
+                const locationString = `${currentPosition[0].toFixed(6)}, ${currentPosition[1].toFixed(6)}`;
+                
+                navigator.clipboard.writeText(`My current location: ${locationString}\n${mapsLink}`).then(() => {
+                    document.getElementById('sosStatus').innerHTML = '📍 Location copied to clipboard!';
+                    speak("Location copied to clipboard");
+                    
+                    setTimeout(() => {
+                        if (!sosActive) {
+                            document.getElementById('sosStatus').innerHTML = '<i class="fas fa-info-circle"></i> Press SOS button in case of emergency';
+                        }
+                    }, 3000);
+                }).catch(() => {
+                    alert(`📍 Location: ${locationString}\n${mapsLink}`);
+                });
+            } else {
+                alert('GPS location not available');
+            }
+        }
+
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('currentTime').innerHTML = timeString;
+        }
+        setInterval(updateTime, 1000);
+
+        // Blind Mode Functions
+        function toggleAccessibilityMode() {
+            blindMode = !blindMode;
+            const toggleBtn = document.getElementById('accessibilityToggle');
+            const toggleText = document.getElementById('toggleText');
+            const statusBar = document.getElementById('accessibilityStatus');
+            const modeIndicator = document.getElementById('modeIndicator');
+            
+            if (blindMode) {
+                toggleBtn.classList.add('active');
+                toggleText.innerHTML = 'Blind Mode ON';
+                statusBar.innerHTML = '<i class="fas fa-universal-access"></i> Blind Mode: Single tap to hear button name, double tap to activate';
+                modeIndicator.classList.add('blind-mode');
+                modeIndicator.innerHTML = '<i class="fas fa-universal-access"></i> Blind Mode Active';
+                speak('Blind mode activated. Single tap any button to hear its name. Double tap to activate.');
+                document.addEventListener('keydown', handleBlindModeKeyPress);
+            } else {
+                toggleBtn.classList.remove('active');
+                toggleText.innerHTML = 'Blind Mode OFF';
+                statusBar.innerHTML = '<i class="fas fa-info-circle"></i> Normal Mode: Click once to activate';
+                modeIndicator.classList.remove('blind-mode');
+                modeIndicator.innerHTML = '<i class="fas fa-check-circle"></i> Normal Mode Active';
+                speak('Normal mode activated.');
+                document.removeEventListener('keydown', handleBlindModeKeyPress);
+            }
+        }
+
+        function handleBlindModeKeyPress(e) {
+            if (e.key === 'h' || e.key === 'H') {
+                speak("Single tap to hear button name. Double tap to activate.");
+            } else if (e.key === 'Escape') {
+                synth.cancel();
+            }
+        }
+
+        function showTapHint(text) {
+            const hint = document.getElementById('tapHint');
+            hint.textContent = text;
+            hint.style.display = 'block';
+            
+            setTimeout(() => {
+                hint.style.display = 'none';
+            }, 2000);
+        }
+
+        function handleElementClick(element, elementName, action, isModeToggle = false) {
+            const now = Date.now();
+            
+            if (blindMode) {
+                if (now - lastTapTime < 500) {
+                    tapCount++;
+                    if (tapCount === 2) {
+                        clearTimeout(tapTimer);
+                        showTapHint(`✅ Activating: ${elementName}`);
+                        doubleTapAction = true;
+                        
+                        if (typeof action === 'function') {
+                            action();
+                        }
+                        
+                        setTimeout(() => {
+                            doubleTapAction = false;
+                        }, 500);
+                        
+                        tapCount = 0;
+                        lastTappedElement = null;
+                    }
+                } else {
+                    tapCount = 1;
+                    lastTappedElement = elementName;
+                    
+                    if (isModeToggle) {
+                        const mode = detectionMode === 'normal' ? 'Normal Mode' : 'Rapid Mode';
+                        speak(`${mode} is active`);
+                        showTapHint(`🔊 Current: ${detectionMode === 'normal' ? 'Normal' : 'Rapid'} Mode`);
+                    } else {
+                        speak(elementName);
+                        showTapHint(`🔊 ${elementName}`);
+                    }
+                    
+                    tapTimer = setTimeout(() => {
+                        tapCount = 0;
+                        lastTappedElement = null;
+                    }, 500);
+                }
+                
+                lastTapTime = now;
+            } else {
+                if (typeof action === 'function') {
+                    action();
+                }
+            }
+        }
+
+        function speak(text, force = false) {
+            if (doubleTapAction && !force) return;
+            if (isVoicePaused || !text) return;
+            if (synth.speaking || isSpeaking) return;
+            
+            isSpeaking = true;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            
+            utterance.onend = () => { isSpeaking = false; };
+            utterance.onerror = () => { isSpeaking = false; };
+            
+            synth.speak(utterance);
+        }
+
+        // Map Functions
+        function initMap() {
+            map = L.map('map').setView([40.7128, -74.0060], 13);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition(
+                    (position) => {
+                        const { latitude, longitude, accuracy } = position.coords;
+                        currentPosition = [latitude, longitude];
+                        
+                        map.setView(currentPosition, 16);
+                        document.getElementById('gpsStatus').innerHTML = `📍 GPS: ±${Math.round(accuracy)}m`;
+                        document.getElementById('locationDisplay').innerHTML = 
+                            `${latitude.toFixed(4)}°, ${longitude.toFixed(4)}°`;
+                        
+                        document.getElementById('sosLocation').innerHTML = `📍 Location: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                        
+                        if (currentMarker) {
+                            currentMarker.setLatLng(currentPosition);
+                        } else {
+                            currentMarker = L.marker(currentPosition).addTo(map)
+                                .bindPopup('📍 You are here').openPopup();
+                        }
+                    },
+                    (error) => {
+                        document.getElementById('gpsStatus').innerHTML = '⚠️ GPS Error';
+                    },
+                    { enableHighAccuracy: true }
+                );
+            }
+        }
+
+        async function findRoute() {
+            const destination = document.getElementById('endLocation').value;
+            if (!destination || !currentPosition) {
+                speak('Please enter destination');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/geocode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ address: destination })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    speak('Destination not found');
+                    return;
+                }
+
+                if (routingControl) map.removeControl(routingControl);
+
+                routingControl = L.Routing.control({
+                    waypoints: [
+                        L.latLng(currentPosition[0], currentPosition[1]),
+                        L.latLng(data.lat, data.lon)
+                    ],
+                    routeWhileDragging: false,
+                    lineOptions: { styles: [{ color: '#4361ee', weight: 6 }] }
+                }).addTo(map);
+
+                routingControl.on('routesfound', function(e) {
+                    const route = e.routes[0];
+                    const distance = (route.summary.totalDistance / 1000).toFixed(1);
+                    const time = Math.round(route.summary.totalTime / 60);
+                    
+                    speak(`Route found. Distance ${distance} kilometers. Walking time ${time} minutes.`);
+                    
+                    let html = `<p><strong>📍 Route to ${destination}</strong></p>`;
+                    html += `<p>📏 Distance: ${distance} km | ⏱️ Time: ${time} min</p>`;
+                    document.getElementById('routeInstructions').innerHTML = html;
+                });
+
+            } catch (error) {
+                console.error('Route error:', error);
+            }
+        }
+
+        // Camera Functions
+        async function startCamera() {
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+                
+                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                const video = document.getElementById('cameraFeed');
+                video.srcObject = cameraStream;
+                video.style.display = 'block';
+                
+                video.onloadedmetadata = () => {
+                    video.play();
+                    document.getElementById('cameraPlaceholder').style.display = 'none';
+                    document.getElementById('cameraStatus').innerHTML = '📷 Camera On';
+                    isCameraActive = true;
+                    speak('Camera started');
+                    startDetection();
+                };
+                
+            } catch (err) {
+                console.error('Camera error:', err);
+                speak('Cannot access camera');
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+            }
+            document.getElementById('cameraFeed').style.display = 'none';
+            document.getElementById('cameraPlaceholder').style.display = 'flex';
+            document.getElementById('cameraStatus').innerHTML = '📷 Camera Off';
+            isCameraActive = false;
+            if (detectionInterval) clearInterval(detectionInterval);
+        }
+
+        function startDetection() {
+            // Different intervals for different modes
+            const intervalTime = detectionMode === 'rapid' ? 1500 : 3000;
+            
+            if (detectionInterval) clearInterval(detectionInterval);
+            
+            detectionInterval = setInterval(async () => {
+                if (!isCameraActive) return;
+                
+                const video = document.getElementById('cameraFeed');
+                const canvas = document.getElementById('cameraCanvas');
+                
+                if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                    canvas.width = video.videoWidth || 640;
+                    canvas.height = video.videoHeight || 480;
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(video, 0, 0);
+                    
+                    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    try {
+                        const response = await fetch('/api/analyze-frame', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ image_data: imageData })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.status === 'success') {
+                            const list = document.getElementById('objectList');
+                            if (data.detectedObjects?.length > 0) {
+                                list.innerHTML = data.detectedObjects.map(obj => 
+                                    `<li class="object-item"><i class="fas fa-circle" style="color: #06d6a0;"></i> ${obj}</li>`
+                                ).join('');
+                            } else {
+                                list.innerHTML = '<li class="object-item">No objects detected</li>';
+                            }
+                            
+                            document.getElementById('descriptionText').innerHTML = data.audioDescription;
+                            lastDescription = data.audioDescription;
+                            
+                            if (!isVoicePaused && !synth.speaking && !isSpeaking) {
+                                speak(data.audioDescription);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Detection error:', error);
+                    }
+                }
+            }, intervalTime);
+        }
+
+        // Document Reader Functions (unchanged)
+        document.getElementById('uploadArea').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Upload Area', () => {
+                document.getElementById('fileInput').click();
+            });
+        });
+
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const isTextTab = document.getElementById('textExtractionSection').style.display !== 'none';
+            
+            if (isTextTab) {
+                document.getElementById('extractedTextSection').style.display = 'block';
+                document.getElementById('extractedText').innerHTML = '<div class="loader"></div><p>Processing image...</p>';
+                document.getElementById('explanationSection').style.display = 'none';
+
+                try {
+                    const response = await fetch('/api/extract-text', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        document.getElementById('extractedText').innerHTML = data.text;
+                        if (data.method === 'tesseract') {
+                            speak('Text extracted from image using OCR');
+                        } else if (data.method === 'ai') {
+                            speak('Text extracted from image using AI');
+                        } else {
+                            speak('No text found in image');
+                        }
+                    } else {
+                        document.getElementById('extractedText').innerHTML = 'Error: ' + data.error;
+                    }
+                } catch (error) {
+                    document.getElementById('extractedText').innerHTML = 'Error: ' + error.message;
+                }
+            } else {
+                document.getElementById('imageDescriptionContent').style.display = 'block';
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('imageDescriptionText').innerHTML = `
+                        <p class="description-text"><i class="fas fa-check-circle" style="color: #06d6a0;"></i> Image uploaded: <strong>${file.name}</strong></p>
+                        <img src="${e.target.result}" class="image-preview" alt="Uploaded image">
+                        <p class="description-text">Click "Describe This Image" to get an AI description.</p>
+                    `;
+                };
+                reader.readAsDataURL(file);
+                
+                speak(`Image uploaded. Click Describe This Image button.`);
+            }
+        });
+
+        document.getElementById('extractTextTab').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Extract Text Tab', () => {
+                document.getElementById('extractTextTab').classList.add('primary');
+                document.getElementById('extractTextTab').classList.remove('secondary');
+                document.getElementById('describeImageTab').classList.add('secondary');
+                document.getElementById('describeImageTab').classList.remove('primary');
+                
+                document.getElementById('textExtractionSection').style.display = 'block';
+                document.getElementById('imageDescriptionSection').style.display = 'none';
+                
+                document.getElementById('extractedTextSection').style.display = 'none';
+                document.getElementById('imageDescriptionContent').style.display = 'none';
+            });
+        });
+
+        document.getElementById('describeImageTab').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Describe Image Tab', () => {
+                document.getElementById('describeImageTab').classList.add('primary');
+                document.getElementById('describeImageTab').classList.remove('secondary');
+                document.getElementById('extractTextTab').classList.add('secondary');
+                document.getElementById('extractTextTab').classList.remove('primary');
+                
+                document.getElementById('textExtractionSection').style.display = 'none';
+                document.getElementById('imageDescriptionSection').style.display = 'block';
+                
+                document.getElementById('imageDescriptionContent').style.display = 'block';
+                document.getElementById('imageDescriptionText').innerHTML = '<p class="description-text">Upload an image first, then click "Describe This Image".</p>';
+            });
+        });
+
+        document.getElementById('describeImageBtn').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Describe Image Button', async () => {
+                const fileInput = document.getElementById('fileInput');
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    speak('Please upload an image first');
+                    document.getElementById('imageDescriptionText').innerHTML = '<p class="description-text">⚠️ Please upload an image first.</p>';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                document.getElementById('imageDescriptionText').innerHTML = '<div class="loader"></div><p>Analyzing image with AI...</p>';
+
+                try {
+                    const response = await fetch('/api/describe-image', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            document.getElementById('imageDescriptionText').innerHTML = `
+                                <img src="${e.target.result}" class="image-preview" alt="Uploaded image">
+                                <p class="description-text"><i class="fas fa-robot" style="color: #06d6a0;"></i> ${data.description}</p>
+                            `;
+                        };
+                        reader.readAsDataURL(file);
+                        
+                        speak(data.description);
+                    } else {
+                        document.getElementById('imageDescriptionText').innerHTML = `
+                            <p class="description-text">Error: ${data.error || 'Could not describe image'}</p>
+                        `;
+                    }
+                } catch (error) {
+                    document.getElementById('imageDescriptionText').innerHTML = `
+                        <p class="description-text">Error: ${error.message}</p>
+                    `;
+                }
+            });
+        });
+
+        async function explainText(promptType) {
+            const textElement = document.getElementById('extractedText');
+            const text = textElement.innerText;
+            
+            if (!text || text.includes('No text could be extracted') || text.includes('Error')) {
+                speak('No valid text to explain');
+                return;
+            }
+            
+            document.getElementById('explanationSection').style.display = 'block';
+            document.getElementById('explanationText').innerHTML = '<div class="loader"></div><p>Generating explanation...</p>';
+
+            try {
+                const response = await fetch('/api/explain-text', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text, prompt: promptType })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    document.getElementById('explanationText').innerHTML = data.explanation;
+                    speak(data.explanation);
+                } else {
+                    document.getElementById('explanationText').innerHTML = 'Error: ' + data.error;
+                }
+            } catch (error) {
+                document.getElementById('explanationText').innerHTML = 'Error: ' + error.message;
+            }
+        }
+
+        // Voice Assistant
+        document.getElementById('askQuestionBtn').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Ask Question Button', () => {
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    speak('Voice recognition not supported');
+                    return;
+                }
+                
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+                
+                document.getElementById('listeningIndicator').classList.add('active');
+                document.getElementById('voiceStatusText').innerHTML = 'Listening... Speak now';
+                document.getElementById('voiceTranscript').innerHTML = '<p>🎤 Listening...</p>';
+                
+                recognition.start();
+                
+                recognition.onresult = async (event) => {
+                    const question = event.results[0][0].transcript;
+                    
+                    if (question.toLowerCase().includes('sos') || 
+                        question.toLowerCase().includes('help me') || 
+                        question.toLowerCase().includes('emergency')) {
+                        triggerSOS();
+                        document.getElementById('voiceTranscript').innerHTML = `<p><i class="fas fa-quote-left"></i> "${question}" - SOS TRIGGERED!</p>`;
+                        document.getElementById('listeningIndicator').classList.remove('active');
+                        document.getElementById('voiceStatusText').innerHTML = 'Click "Ask Question" to speak';
+                        return;
+                    }
+                    
+                    document.getElementById('voiceTranscript').innerHTML = `<p><i class="fas fa-quote-left"></i> "${question}"</p>`;
+                    document.getElementById('voiceStatusText').innerHTML = 'Processing...';
+                    
+                    document.getElementById('voiceResponse').style.display = 'block';
+                    document.getElementById('voiceResponseText').innerHTML = '<div class="loader"></div>';
+                    
+                    try {
+                        const response = await fetch('/api/voice-ask', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ 
+                                question: question,
+                                context: lastDescription
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.status === 'success') {
+                            if (data.trigger_sos) {
+                                triggerSOS();
+                            } else {
+                                document.getElementById('voiceResponseText').innerHTML = data.answer;
+                                speak(data.answer);
+                            }
+                        } else {
+                            document.getElementById('voiceResponseText').innerHTML = 'Error: ' + data.error;
+                        }
+                    } catch (error) {
+                        document.getElementById('voiceResponseText').innerHTML = 'Error: ' + error.message;
+                    }
+                    
+                    document.getElementById('listeningIndicator').classList.remove('active');
+                    document.getElementById('voiceStatusText').innerHTML = 'Click "Ask Question" to speak';
+                };
+                
+                recognition.onerror = (event) => {
+                    document.getElementById('voiceTranscript').innerHTML = '<p>❌ Error: Could not understand</p>';
+                    document.getElementById('listeningIndicator').classList.remove('active');
+                    document.getElementById('voiceStatusText').innerHTML = 'Click "Ask Question" to speak';
+                };
+                
+                recognition.onend = () => {
+                    document.getElementById('listeningIndicator').classList.remove('active');
+                };
+            });
+        });
+
+        document.getElementById('explainSimpleBtn').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Explain Simply Button', () => explainText('simple'));
+        });
+        
+        document.getElementById('explainSummaryBtn').addEventListener('click', (e) => {
+            handleElementClick(e.target, 'Summary Button', () => explainText('summary'));
+        });
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM loaded, initializing...');
+            
+            initMap();
+            loadEmergencyContacts();
+            getDetectionMode();
+            
+            // Start sensor updates
+            updateSensorData();
+            sensorInterval = setInterval(updateSensorData, 1000);
+            
+            // Camera buttons
+            document.getElementById('startCameraBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Start Camera Button', startCamera);
+            });
+            
+            document.getElementById('stopCameraBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Stop Camera Button', stopCamera);
+            });
+            
+            document.getElementById('pauseVoiceBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Pause Voice Button', () => {
+                    isVoicePaused = true;
+                    speak('Voice paused');
+                });
+            });
+            
+            document.getElementById('resumeVoiceBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Resume Voice Button', () => {
+                    isVoicePaused = false;
+                    speak('Voice resumed');
+                });
+            });
+            
+            document.getElementById('findRouteBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Find Route Button', findRoute);
+            });
+
+            // Mode toggle buttons
+            document.getElementById('toggleModeBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Mode Toggle Button', toggleDetectionMode, true);
+            });
+
+            document.getElementById('objectModeToggleBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Object Detection Mode Button', toggleDetectionMode, true);
+            });
+
+            // SOS buttons
+            document.getElementById('sosMainBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'SOS Button', triggerSOS);
+            });
+
+            document.getElementById('testSOSBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Test SOS Button', testSOS);
+            });
+
+            document.getElementById('shareLocationBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Share Location Button', shareLocation);
+            });
+
+            document.getElementById('cancelSOSBtn').addEventListener('click', (e) => {
+                handleElementClick(e.target, 'Cancel SOS Button', cancelSOS);
+            });
+
+            document.getElementById('endLocation').addEventListener('focus', (e) => {
+                if (blindMode) {
+                    speak('Destination input');
+                }
+            });
+
+            setTimeout(() => {
+                speak('Welcome to VisionAssist');
+            }, 2000);
+            
+            console.log('Initialization complete');
+        });
+
+        // Cleanup
+        window.addEventListener('beforeunload', () => {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+            }
+            if (sensorInterval) {
+                clearInterval(sensorInterval);
+            }
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+            }
+            if (announcementTimeout) {
+                clearTimeout(announcementTimeout);
+            }
+        });
+    </script>
+</body>
+</html>
